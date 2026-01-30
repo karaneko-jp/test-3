@@ -149,19 +149,27 @@
         .sprout-hd::before { left: -14px; transform: rotate(-45deg); }
         .sprout-hd::after { right: -14px; transform: rotate(135deg) scaleX(-1); }
 
-        /* 3. 升级版茎秆 (自然弯曲 + 立体感) */
+ /* 3. 升级版茎秆 (自然弯曲 + 立体感) */
         .stem-curved {
-            width: 16px; height: 200px; /* 更高更粗 */
+            width: 16px; 
+            height: 200px; /* 保持高度 */
             background: var(--stem-main);
             position: relative;
-            /* 关键：利用圆角模拟自然弯曲 */
-            border-radius: 50% 20% 0 0 / 20% 10% 0 0; 
-            /* 复杂的盒子阴影画出：左高光、右阴影、外描边 */
+            
+            /* 关键升级 1：非对称圆角 */
+            /* 左上角给 100% 让左侧形成一条长长的弧线，像弯刀一样 */
+            border-radius: 100% 20% 0 0 / 80% 20% 0 0;
+            
+            /* 关键升级 2：物理倾斜 */
+            /* 整体向右倾斜 10 度，配合上面的弧线，造出“S”型的视觉张力 */
+            transform: rotate(10deg);
+            transform-origin: bottom center; /* 保证根部不动，只弯上半身 */
+
+            /* 阴影保持不变，维持立体圆柱感 */
             box-shadow: 
-                inset 4px 0 0 var(--stem-light), 
-                inset -3px 0 0 var(--stem-dark), 
-                2px 2px 0 var(--stem-outline);
-            transform-origin: bottom center;
+                inset 4px 0 0 var(--stem-light),  /* 左侧高光 */
+                inset -3px 0 0 var(--stem-dark),  /* 右侧阴影 */
+                2px 2px 0 var(--stem-outline);    /* 外部描边 */
         }
 
         /* 4. 复合大叶片 (带叶脉和露珠) */
