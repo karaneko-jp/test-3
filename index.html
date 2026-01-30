@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pixel Garden: Stardew Valley HD</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        :root {
+            /* === 星露谷高清配色板 === */
+            --sky-day-top: #62bdfc;
+            --sky-day-bot: #b5e2ff;
+            --sky-dusk-top: #5e4fa2;
+            --sky-dusk-bot: #f7b733;
+            --sky-night-top: #0d1b2a;
+            --sky-night-bot: #1b263b;
+
+            /* 植物专用色 - 更有质感 */
+            --stem-main: #56a036;
+            --stem-light: #7ec75b;
+            --stem-dark: #3a6e23;
+            --stem-outline: #1a3310;
+            
+            --flower-main: #ffeb3b;
+            --flower-shadow: #fbc02d;
+            --flower-light: #fff9c4;
+            --flower-outline: #4a3b00;
+
+            --wood-main: #c47e33;
+            --wood-light: #e0a968;
+            --wood-dark: #8d5524;
+            --wood-border: #4a2c10;
+        }
+
+        body {
+            margin: 0; overflow: hidden;
+            background: linear-gradient(to bottom, var(--sky-day-top), var(--sky-day-bot));
+            font-family: 'Press Start 2P', cursive;
+            transition: background 3s ease;
+            height: 100vh; width: 100vw;
+            user-select: none;
+            /* 全局像素化渲染 */
+            image-rendering: pixelated;
+        }
+
+        /* === 游戏主容器 === */
+        #game-container {
+            position: relative; width: 100%; height: 100%;
+            display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+            /* 扫描线滤镜 */
+            background-image: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 4px, 6px 100%;
+            pointer-events: none;
+        }
+        #game-container > * { pointer-events: auto; }
+
+        /* === 环境背景 (云/星/极光) === */
+        .clouds-container, .stars-container { position: absolute; top: 0; left: 0; width: 100%; height: 60%; pointer-events: none; transition: opacity 2s; }
+        .clouds-container { opacity: 0.9; }
+        .stars-container { opacity: 0; }
+        
+        /* 像素云 */
+        .cloud {
+            position: absolute; background: #fff; opacity: 0.8;
+            box-shadow: 8px 0 0 0 #fff, -8px 0 0 0 #fff, 0 -8px 0 0 #fff, 0 8px 0 0 #fff, 
+                        16px 0 0 0 #fff, -16px 0 0 0 #fff, 24px 0 0 0 #fff; /* 简单的像素云形状 */
+            animation: float-cloud linear infinite;
+        }
+        .c1 { width: 40px; height: 16px; top: 15%; left: -10%; animation-duration: 45s; transform: scale(2); }
+        .c2 { width: 32px; height: 12px; top: 25%; left: -20%; animation-duration: 60s; animation-delay: -20s; transform: scale(1.5); }
+        @keyframes float-cloud { from { left: -20%; } to { left: 120%; } }
+
+        /* 像素星 */
+        .star { position: absolute; width: 4px; height: 4px; background: #fff; box-shadow: 0 0 4px #fff; animation: twinkle infinite alternate; }
+        @keyframes twinkle { 0% { opacity: 0.2; } 100% { opacity: 1; } }
+
+        /* 日月 */
+        .celestial-body {
+            position: absolute; top: 10%; right: 10%; width: 80px; height: 80px;
+            background: #fff; border-radius: 50%; border: 4px solid rgba(0,0,0,0.1);
+            transition: all 2s ease-in-out; z-index: 5;
+            box-shadow: 8px 8px 0 rgba(0,0,0,0.1);
+        }
+        .sun { background: #ffe066; border-color: #ffcc00; box-shadow: 0 0 0 10px rgba(255, 230, 0, 0.2); }
+        .moon { background: #f4f6f0; border-color: #d1d8e0; }
+
+        /* 极光 */
+        .aurora {
+            position: absolute; top: 0; left: 0; width: 100%; height: 60%;
+            background: linear-gradient(90deg, rgba(0,255,127,0) 0%, rgba(0,255,127,0.2) 50%, rgba(138,43,226,0) 100%);
+            opacity: 0; transition: opacity 1s; pointer-events: none; z-index: 2;
+        }
+        .aurora.active { opacity: 1; animation: aurora-move 5s infinite linear; }
+        @keyframes aurora-move { 0% { background-position: 0% 50%; } 100% { background-position: 100% 50%; } }
+
+        /* === 地面系统 === */
+        .ground {
+            width: 100%; height: 160px; z-index: 10;
+            position: relative;
+            /* 复杂的像素草地纹理 */
+            background: 
+                linear-gradient(135deg, transparent 25%, rgba(0,0,0,0.1) 25%, rgba(0,0,0,0.1) 50%, transparent 50%, transparent 75%, rgba(0,0,0,0.1) 75%, rgba(0,0,0,0.1) 100%),
+                linear-gradient(to bottom, #76c043, #5dae2d);
+            background-size: 20px 20px, 100% 100%;
+            border-top: 8px solid #3e6e1e; /* 草地厚边框 */
+            box-shadow: 0 -20px 40px rgba(0,0,0,0.1) inset;
+            display: flex; justify-content: center;
+        }
+
+        /* === 核心植物区域 (放大版) === */
+        .pot-area {
+            position: absolute; bottom: 50px; 
+            width: 300px; height: 500px; /* 区域扩大 */
+            display: flex; justify-content: center; align-items: flex-end;
+            z-index: 15;
+            /* 整体植物的呼吸动画 */
+            animation: breathe-plant 5s ease-in-out infinite;
+        }
+        @keyframes breathe-plant { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.02); } }
+
+        /* === 植物部件 CSS 构建 (核心升级) === */
+        
+        /* 1. 种子 (立体) */
+        .seed-hd {
+            width: 30px; height: 18px;
+            background: #8d6e63;
+            border-radius: 40%;
+            position: relative;
+            /* 内阴影+外描边 */
+            box-shadow: inset 4px 2px 0 #a1887f, inset -4px -2px 0 #5d4037, 2px 2px 0 #3e2723;
+        }
+        .zzz { position: absolute; top: -30px; right: -20px; font-size: 24px; color: #fff; opacity: 0; animation: float-zzz 2s infinite; text-shadow: 2px 2px 0 #333;}
+
+        /* 2. 嫩芽 (双叶) */
+        .sprout-hd {
+            width: 10px; height: 40px;
+            background: var(--stem-main);
+            position: relative;
+            border-radius: 4px;
+            box-shadow: inset 2px 0 0 var(--stem-light), inset -2px 0 0 var(--stem-dark), 2px 2px 0 var(--stem-outline);
+        }
+        .sprout-hd::before, .sprout-hd::after {
+            content: ''; position: absolute; top: 0; width: 16px; height: 16px;
+            background: var(--stem-main); border-radius: 80% 0 50% 0;
+            box-shadow: inset 2px 2px 0 var(--stem-light), 1px 1px 0 var(--stem-outline);
+            transform-origin: bottom left;
+        }
+        .sprout-hd::before { left: -14px; transform: rotate(-45deg); }
+        .sprout-hd::after { right: -14px; transform: rotate(135deg) scaleX(-1); }
+
+        /* 3. 升级版茎秆 (自然弯曲 + 立体感) */
+        .stem-curved {
+            width: 16px; height: 200px; /* 更高更粗 */
+            background: var(--stem-main);
+            position: relative;
+            /* 关键：利用圆角模拟自然弯曲 */
+            border-radius: 50% 20% 0 0 / 20% 10% 0 0; 
+            /* 复杂的盒子阴影画出：左高光、右阴影、外描边 */
+            box-shadow: 
+                inset 4px 0 0 var(--stem-light), 
+                inset -3px 0 0 var(--stem-dark), 
+                2px 2px 0 var(--stem-outline);
+            transform-origin: bottom center;
+        }
+
+        /* 4. 复合大叶片 (带叶脉和露珠) */
+        .leaf-complex {
+            position: absolute;
+            width: 40px; height: 20px;
+            background: var(--stem-main);
+            border-radius: 0 80% 0 80%; /* 叶子形状 */
+            /* 描边 */
+            box-shadow: 0 0 0 2px var(--stem-outline);
+            transform-origin: 0 50%;
+            z-index: 1;
+        }
+        /* 叶脉 */
+        .leaf-complex::after {
+            content: ''; position: absolute; top: 9px; left: 0;
+            width: 100%; height: 2px; background: var(--stem-dark);
+        }
+        /* 露珠 (默认隐藏，通过JS控制显示) */
+        .dewdrop {
+            position: absolute; width: 4px; height: 4px;
+            background: #e1f5fe; border-radius: 50%;
+            box-shadow: 0 0 2px #fff;
+            top: 4px; left: 20px;
+            animation: blink-dew 3s infinite;
+            opacity: 0.8;
+        }
+        @keyframes blink-dew { 0%,100% { opacity: 0.3; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.2); } }
+
+        /* 5. 花苞 (大) */
+        .bud-hd {
+            position: absolute; top: -35px; left: -12px;
+            width: 40px; height: 44px;
+            background: var(--flower-main);
+            border-radius: 50% 50% 40% 40%;
+            border: 3px solid var(--flower-outline);
+            box-shadow: inset 5px 0 0 var(--flower-light), inset -5px -5px 0 var(--flower-shadow);
+        }
+
+        /* 6. 盛开的花 (大尺寸 + 丰富花瓣) */
+        .flower-hd {
+            position: absolute; top: -70px; left: -42px;
+            width: 100px; height: 100px;
+            display: flex; justify-content: center; align-items: center;
+            animation: gentle-sway 4s ease-in-out infinite;
+        }
+        @keyframes gentle-sway { 0%,100%{transform: rotate(-2deg);} 50%{transform: rotate(2deg);} }
+
+        .petal-hd {
+            position: absolute; width: 36px; height: 36px;
+            background: var(--flower-main);
+            border: 3px solid var(--flower-outline);
+            box-shadow: inset 4px 4px 0 var(--flower-light);
+            border-radius: 4px; /* 像素感圆角 */
+        }
+        /* 十字花瓣布局 */
+        .petal-hd:nth-child(1) { top: 10px; left: 32px; z-index: 2; }
+        .petal-hd:nth-child(2) { bottom: 10px; left: 32px; z-index: 2;}
+        .petal-hd:nth-child(3) { left: 10px; top: 32px; z-index: 2;}
+        .petal-hd:nth-child(4) { right: 10px; top: 32px; z-index: 2;}
+        /* 对角花瓣 (深一点，增加层次) */
+        .petal-hd:nth-child(5) { top: 18px; left: 18px; background: var(--flower-shadow); z-index: 1; }
+        .petal-hd:nth-child(6) { bottom: 18px; right: 18px; background: var(--flower-shadow); z-index: 1; }
+        .petal-hd:nth-child(7) { bottom: 18px; left: 18px; background: var(--flower-shadow); z-index: 1; }
+        .petal-hd:nth-child(8) { top: 18px; right: 18px; background: var(--flower-shadow); z-index: 1; }
+
+        .center-hd {
+            position: absolute; width: 32px; height: 32px;
+            background: var(--wood-dark);
+            border: 3px solid var(--wood-border);
+            z-index: 10;
+            box-shadow: inset 4px 4px 0 var(--wood-light);
+        }
+
+        /* === 落花特效 === */
+        .falling-petal {
+            position: absolute; width: 8px; height: 8px;
+            background: var(--flower-main);
+            border: 1px solid var(--flower-outline);
+            pointer-events: none; z-index: 20;
+            animation: fall-down 4s linear forwards;
+        }
+        @keyframes fall-down {
+            0% { opacity: 1; transform: translateY(0) rotate(0deg); }
+            100% { opacity: 0; transform: translateY(300px) rotate(180deg); }
+        }
+
+        /* === UI 工具栏 (星露谷风格) === */
+        .ui-bar {
+            position: absolute; left: 20px; top: 50%; transform: translateY(-50%);
+            background: var(--wood-main);
+            padding: 15px; border-radius: 4px;
+            border-top: 4px solid var(--wood-light); border-left: 4px solid var(--wood-light);
+            border-right: 4px solid var(--wood-border); border-bottom: 4px solid var(--wood-border);
+            box-shadow: 8px 8px 0 rgba(0,0,0,0.3);
+            display: flex; flex-direction: column; gap: 15px; z-index: 100;
+        }
+        .btn {
+            background: #ffecb3; width: 50px; height: 50px;
+            border: 3px solid var(--wood-border);
+            box-shadow: inset 3px 3px 0 #fff, inset -3px -3px 0 #d7ccc8;
+            cursor: pointer; font-size: 24px; transition: 0.1s;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .btn:active { transform: scale(0.95); box-shadow: inset 3px 3px 0 #d7ccc8; background: #e0e0e0; }
+
+        .time-display, .stage-display {
+            position: absolute; top: 20px;
+            background: var(--wood-dark); color: #fff;
+            padding: 10px 15px; border: 3px solid #fff;
+            box-shadow: 4px 4px 0 rgba(0,0,0,0.4);
+            font-size: 14px; z-index: 100;
+            text-transform: uppercase;
+        }
+        .time-display { left: 20px; border-color: var(--wood-light); }
+        .stage-display { right: 20px; border-color: var(--wood-light); text-align: right; }
+
+        /* 互动反馈 */
+        .shake { animation: shake-anim 0.5s ease-in-out; }
+        @keyframes shake-anim { 0% { transform: rotate(0deg); } 25% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } 75% { transform: rotate(-3deg); } 100% { transform: rotate(0deg); } }
+        .heart-bubble { position: absolute; color: #ff4081; font-size: 32px; animation: float-up 1.5s forwards; pointer-events: none; z-index: 200; text-shadow: 2px 2px 0 #fff;}
+        @keyframes float-up { 0% { opacity: 1; transform: translateY(0) scale(0.5); } 100% { opacity: 0; transform: translateY(-80px) scale(1.5); } }
+        
+        .bug { position: absolute; width: 12px; height: 12px; background: #333; border-radius: 50%; cursor: pointer; z-index: 100; display: none; border: 2px solid #000; }
+
+    </style>
+</head>
+<body>
+
+    <div class="aurora" id="aurora"></div>
+    <div class="clouds-container" id="clouds">
+        <div class="cloud c1"></div><div class="cloud c2"></div>
+    </div>
+    <div class="stars-container" id="stars"></div>
+
+    <div id="game-container">
+        <div class="time-display" id="clock">Loading...</div>
+        <div class="stage-display" id="status">Connecting...</div>
+        
+        <div class="celestial-body" id="sun-moon"></div>
+        <div id="bug-container"></div>
+        
+        <div class="pot-area" id="pot-area">
+            <div id="plant" class="pixel-art"></div>
+        </div>
+
+        <div class="ground"></div>
+
+        <div class="ui-bar">
+            <button class="btn" onclick="waterPlant()" title="Water">💧</button>
+            <button class="btn" onclick="catchBugTrigger()" title="Bug">🕸️</button>
+            <button class="btn" onclick="fertilize()" title="Magic">✨</button>
+        </div>
+    </div>
+
+    <script>
+        // === 1. 初始化背景星星 ===
+        const starsContainer = document.getElementById('stars');
+        for (let i = 0; i < 40; i++) {
+            let star = document.createElement('div');
+            star.className = 'star';
+            star.style.top = Math.random() * 80 + '%';
+            star.style.left = Math.random() * 100 + '%';
+            star.style.animationDelay = Math.random() * 3 + 's';
+            starsContainer.appendChild(star);
+        }
+
+        // === 2. 核心时间逻辑 ===
+        function getTokyoTime() {
+            const now = new Date();
+            const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+            return new Date(utc + (3600000 * 9));
+        }
+
+        function getDailyColor() {
+            const dateStr = getTokyoTime().toDateString();
+            let hash = 0;
+            for (let i = 0; i < dateStr.length; i++) { hash = dateStr.charCodeAt(i) + ((hash << 5) - hash); }
+            const hue = Math.abs(hash) % 360;
+            return `hsl(${hue}, 80%, 60%)`;
+        }
+        // 更新花色变量
+        document.documentElement.style.setProperty('--flower-main', getDailyColor());
+
+        // === 3. DOM 引用 ===
+        const plantEl = document.getElementById('plant');
+        const sunMoonEl = document.getElementById('sun-moon');
+        const bodyEl = document.body;
+        const statusEl = document.getElementById('status');
+        const clockEl = document.getElementById('clock');
+        const auroraEl = document.getElementById('aurora');
+        const cloudsEl = document.getElementById('clouds');
+        const starsEl = document.getElementById('stars');
+        const potAreaEl = document.getElementById('pot-area');
+
+        // === 4. 游戏循环 ===
+        let currentRenderedStage = -1;
+
+        function updateGame() {
+            const tokyoTime = getTokyoTime();
+            const hours = tokyoTime.getHours();
+            const minutes = tokyoTime.getMinutes();
+            
+            clockEl.innerText = `TOKYO ${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+
+            // 判断阶段
+            let stage = 0; 
+            let bgType = 'night';
+
+            if (hours >= 10 && hours < 12) { stage = 1; bgType = 'day'; }
+            else if (hours >= 12 && hours < 14) { stage = 2; bgType = 'day'; }
+            else if (hours >= 14 && hours < 16) { stage = 3; bgType = 'day'; }
+            else if (hours >= 16 && hours < 18) { stage = 4; bgType = 'day'; } // 盛开
+            else if (hours >= 18 && hours < 19) { stage = 5; bgType = 'dusk'; }
+            else { stage = 0; bgType = 'night'; } // 19:00 - 10:00
+
+            renderEnvironment(bgType);
+            renderPlantHD(stage);
+        }
+
+        // 环境渲染 (背景渐变)
+        function renderEnvironment(type) {
+            if (type === 'day') {
+                bodyEl.style.background = 'linear-gradient(to bottom, var(--sky-day-top), var(--sky-day-bot))';
+                sunMoonEl.className = 'celestial-body sun';
+                sunMoonEl.style.top = '10%'; sunMoonEl.style.right = '10%';
+                cloudsEl.style.opacity = 0.9; starsEl.style.opacity = 0;
+            } else if (type === 'dusk') {
+                bodyEl.style.background = 'linear-gradient(to bottom, var(--sky-dusk-top), var(--sky-dusk-bot))';
+                sunMoonEl.className = 'celestial-body sun';
+                sunMoonEl.style.top = '60%'; sunMoonEl.style.right = '30%';
+                cloudsEl.style.opacity = 0.5; starsEl.style.opacity = 0.4;
+            } else {
+                bodyEl.style.background = 'linear-gradient(to bottom, var(--sky-night-top), var(--sky-night-bot))';
+                sunMoonEl.className = 'celestial-body moon';
+                sunMoonEl.style.top = '15%'; sunMoonEl.style.right = '15%';
+                cloudsEl.style.opacity = 0.1; starsEl.style.opacity = 1;
+            }
+        }
+
+        // === 5. 高清植物渲染 (核心) ===
+        function renderPlantHD(stage) {
+            if (stage === currentRenderedStage) return;
+            currentRenderedStage = stage;
+            plantEl.innerHTML = ''; 
+
+            let html = '';
+            let statusText = '';
+
+            // 通用的带露珠的叶子 (Helper)
+            const leafLeft = `<div class="leaf-complex" style="left: -36px; top: 40px; transform: rotate(-15deg);"> <div class="dewdrop"></div> </div>`;
+            const leafRight = `<div class="leaf-complex" style="right: -36px; top: 70px; transform: scaleX(-1) rotate(-15deg);"></div>`;
+            const leafSmall = `<div class="leaf-complex" style="left: -20px; top: 100px; transform: scale(0.7) rotate(-5deg);"></div>`;
+
+            if (stage === 0) {
+                // 种子睡觉
+                html = `<div class="seed-hd"><div class="zzz">zZ</div></div>`;
+                statusText = 'Night: Sleeping';
+            } else if (stage === 1) {
+                // 萌芽
+                html = `<div class="sprout-hd"></div>`;
+                statusText = '10:00 Sprouting';
+            } else if (stage === 2) {
+                // 成长 (弯曲茎 + 叶子)
+                html = `
+                    <div class="stem-curved">
+                        ${leafLeft}
+                        ${leafRight}
+                    </div>`;
+                statusText = '12:00 Growing';
+            } else if (stage === 3) {
+                // 含苞
+                html = `
+                    <div class="stem-curved">
+                        ${leafLeft} ${leafRight} ${leafSmall}
+                        <div class="bud-hd"></div>
+                    </div>`;
+                statusText = '14:00 Budding';
+            } else if (stage === 4) {
+                // 盛开 (HD花朵)
+                html = `
+                    <div class="stem-curved">
+                        ${leafLeft} ${leafRight} ${leafSmall}
+                        <div class="flower-hd">
+                            <div class="petal-hd"></div><div class="petal-hd"></div>
+                            <div class="petal-hd"></div><div class="petal-hd"></div>
+                            <div class="petal-hd"></div><div class="petal-hd"></div>
+                            <div class="petal-hd"></div><div class="petal-hd"></div>
+                            <div class="center-hd"></div>
+                        </div>
+                    </div>`;
+                statusText = '16:00 Blooming!';
+            } else if (stage === 5) {
+                // 结果 (枯萎一点)
+                html = `
+                    <div class="stem-curved" style="filter: grayscale(0.3);">
+                        <div class="seed-hd" style="top:-10px; background:#3e2723; width:20px;"></div>
+                        ${leafLeft}
+                    </div>`;
+                statusText = '18:00 Fruiting';
+            }
+
+            plantEl.innerHTML = html;
+            statusEl.innerText = statusText;
+        }
+
+        // === 6. 落花特效系统 (新增) ===
+        function fallingPetalSystem() {
+            setInterval(() => {
+                // 只有在盛开阶段 (stage 4) 且概率触发
+                if (currentRenderedStage === 4 && Math.random() > 0.6) {
+                    createFallingPetal();
+                }
+            }, 800);
+        }
+
+        function createFallingPetal() {
+            const petal = document.createElement('div');
+            petal.className = 'falling-petal';
+            // 随机生成位置 (在花朵附近)
+            const startLeft = 100 + (Math.random() * 100 - 50); // 居中偏移
+            petal.style.left = startLeft + 'px';
+            petal.style.top = '150px'; // 也就是花的高度
+            
+            // 随机化花瓣颜色
+            petal.style.background = Math.random() > 0.5 ? 'var(--flower-main)' : 'var(--flower-light)';
+
+            potAreaEl.appendChild(petal);
+
+            // 动画结束后移除
+            setTimeout(() => { petal.remove(); }, 4000);
+        }
+
+        // === 7. 互动功能 ===
+        function waterPlant() { triggerJoy(); }
+        function fertilize() {
+            auroraEl.classList.add('active');
+            setTimeout(() => { auroraEl.classList.remove('active'); }, 5000);
+            triggerJoy();
+        }
+        function triggerJoy() {
+            const content = plantEl.firstElementChild;
+            if(content) {
+                content.classList.remove('shake');
+                void content.offsetWidth;
+                content.classList.add('shake');
+            }
+            createHeart();
+        }
+        function createHeart() {
+            const heart = document.createElement('div');
+            heart.className = 'heart-bubble';
+            heart.innerText = '❤';
+            const offset = Math.floor(Math.random() * 60) - 30;
+            heart.style.left = `calc(50% + ${offset}px)`;
+            heart.style.bottom = '200px';
+            potAreaEl.appendChild(heart);
+            setTimeout(() => heart.remove(), 1500);
+        }
+        function catchBugTrigger() { spawnBug(); }
+        function spawnBug() {
+            const bug = document.createElement('div');
+            bug.className = 'bug';
+            bug.style.display = 'block';
+            bug.style.bottom = (Math.random() * 200 + 50) + 'px';
+            bug.style.left = (Math.random() * 100 - 50) + 'px';
+            bug.onclick = function(e) { e.stopPropagation(); this.remove(); triggerJoy(); };
+            plantEl.appendChild(bug);
+        }
+        function bugSystem() {
+            setInterval(() => {
+                const hour = getTokyoTime().getHours();
+                if (hour < 10 || hour >= 19) return;
+                if (Math.random() > 0.7 && document.querySelector('.bug') === null) { spawnBug(); }
+            }, 10000);
+        }
+
+        // === 启动 ===
+        setInterval(updateGame, 1000);
+        updateGame();
+        bugSystem();
+        fallingPetalSystem(); // 启动落花系统
+
+    </script>
+</body>
+</html>
