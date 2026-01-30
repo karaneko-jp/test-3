@@ -285,7 +285,45 @@
         .heart-bubble { position: absolute; color: #ff4081; font-size: 32px; animation: float-up 1.5s forwards; pointer-events: none; z-index: 200; text-shadow: 2px 2px 0 #fff;}
         @keyframes float-up { 0% { opacity: 1; transform: translateY(0) scale(0.5); } 100% { opacity: 0; transform: translateY(-80px) scale(1.5); } }
         
-        .bug { position: absolute; width: 12px; height: 12px; background: #333; border-radius: 50%; cursor: pointer; z-index: 100; display: none; border: 2px solid #000; }
+        /* === 小青虫 (Caterpillar) === */
+        .bug {
+            position: absolute;
+            width: 10px;        /* 头的大小 */
+            height: 10px;
+            background: #8bc34a; /* 头的颜色：嫩绿 */
+            border-radius: 50%;  /* 圆头 */
+            cursor: pointer;
+            z-index: 100;
+            display: none;       /* 默认隐藏，JS控制显示 */
+            
+            /* 关键魔法：用阴影画出身体的 3 节 */
+            /* 参数：X偏移 Y偏移 模糊 颜色 */
+            box-shadow: 
+                -9px 2px 0 #689f38,   /* 第1节身体 (深绿，稍微往下一点，制造起伏感) */
+                -18px 0px 0 #8bc34a,  /* 第2节身体 (嫩绿) */
+                -27px 2px 0 #689f38;  /* 第3节身体 (深绿) */
+            
+            /* 给它加个蠕动动画 */
+            animation: crawl 1s infinite ease-in-out;
+        }
+
+        /* 触角 (用伪元素画) */
+        .bug::before {
+            content: '';
+            position: absolute;
+            top: -6px; left: 0;
+            width: 2px; height: 6px;
+            background: #33691e;       /* 触角颜色 */
+            box-shadow: 6px 0 0 #33691e; /* 右边那根触角 */
+            transform: rotate(-10deg);   /* 稍微分开一点 */
+        }
+
+        /* 蠕动动画：模拟身体一缩一伸 */
+        @keyframes crawl {
+            0% { transform: scaleX(1) translateY(0); }
+            50% { transform: scaleX(0.9) translateY(-2px); } /* 缩起来，拱背 */
+            100% { transform: scaleX(1) translateY(0); }
+        }
 
     </style>
 </head>
