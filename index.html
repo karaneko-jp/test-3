@@ -149,92 +149,108 @@
         .sprout-hd::before { left: -14px; transform: rotate(-45deg); }
         .sprout-hd::after { right: -14px; transform: rotate(135deg) scaleX(-1); }
 
- /* 3. 升级版茎秆 (自然弯曲 + 立体感) */
+/* === 3. 升级版茎秆 (重制版：真正的贝塞尔弧线) === */
+        /* 原理：不再是实心棍子，而是一个带边框的透明弧形 */
         .stem-curved {
-            width: 16px; 
-            height: 200px; /* 保持高度 */
-            background: var(--stem-main);
+            width: 60px; /* 盒子变宽，给弯曲留出空间 */
+            height: 220px;
+            background: transparent; /* 背景透明 */
             position: relative;
             
-            /* 关键升级 1：非对称圆角 */
-            /* 左上角给 100% 让左侧形成一条长长的弧线，像弯刀一样 */
-            border-radius: 100% 20% 0 0 / 80% 20% 0 0;
+            /* 关键绘制：只用左边框，配合巨大的圆角画出弧线 */
+            border-left: 14px solid var(--stem-main);
+            border-radius: 100% 0 0 0; /* 这让线条变成了优雅的抛物线 */
             
-            /* 关键升级 2：物理倾斜 */
-            /* 整体向右倾斜 10 度，配合上面的弧线，造出“S”型的视觉张力 */
+            /* 姿态调整：整体微微倾斜 */
             transform: rotate(10deg);
-            transform-origin: bottom center; /* 保证根部不动，只弯上半身 */
-
-            /* 阴影保持不变，维持立体圆柱感 */
-            box-shadow: 
-                inset 4px 0 0 var(--stem-light),  /* 左侧高光 */
-                inset -3px 0 0 var(--stem-dark),  /* 右侧阴影 */
-                2px 2px 0 var(--stem-outline);    /* 外部描边 */
+            transform-origin: bottom left; /*以此为轴心旋转 */
+            
+            /* 阴影：用滤镜来生成不规则形状的描边，比 box-shadow 更自然 */
+            filter: drop-shadow(-2px 2px 0 var(--stem-outline));
+            z-index: 10;
         }
 
-        /* 4. 复合大叶片 (带叶脉和露珠) */
+        /* 茎的高光 (紧贴弧线) */
+        .stem-curved::before {
+            content: ''; position: absolute;
+            top: 0; left: -14px; width: 100%; height: 100%;
+            border-left: 4px solid var(--stem-light);
+            border-radius: 100% 0 0 0;
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        /* === 4. 复合叶片 (坐标已根据弧线重新校准) === */
         .leaf-complex {
             position: absolute;
-            width: 40px; height: 20px;
+            width: 36px; height: 20px;
             background: var(--stem-main);
-            border-radius: 0 80% 0 80%; /* 叶子形状 */
-            /* 描边 */
-            box-shadow: 0 0 0 2px var(--stem-outline);
+            border-radius: 0 80% 0 80%;
+            box-shadow: -1px 1px 0 var(--stem-outline);
             transform-origin: 0 50%;
             z-index: 1;
         }
-        /* 叶脉 */
         .leaf-complex::after {
             content: ''; position: absolute; top: 9px; left: 0;
             width: 100%; height: 2px; background: var(--stem-dark);
         }
-        /* 露珠 (默认隐藏，通过JS控制显示) */
+        
+        /* 露珠 (加了点闪烁延迟) */
         .dewdrop {
             position: absolute; width: 4px; height: 4px;
             background: #e1f5fe; border-radius: 50%;
-            box-shadow: 0 0 2px #fff;
-            top: 4px; left: 20px;
-            animation: blink-dew 3s infinite;
-            opacity: 0.8;
+            box-shadow: 0 0 2px #fff; top: 4px; left: 24px;
+            animation: blink-dew 4s infinite ease-in-out;
         }
-        @keyframes blink-dew { 0%,100% { opacity: 0.3; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.2); } }
+        @keyframes blink-dew { 0%,100% { opacity: 0; transform: scale(0.5); } 50% { opacity: 1; transform: scale(1.2); } }
 
-        /* 5. 花苞 (大) */
+        /* === 5. 花苞 (位置修正) === */
+        /* 挂在弧线的顶端 */
         .bud-hd {
-            position: absolute; top: -35px; left: -12px;
+            position: absolute; 
+            top: -20px; left: -30px; /* 修正坐标 */
             width: 40px; height: 44px;
             background: var(--flower-main);
             border-radius: 50% 50% 40% 40%;
             border: 3px solid var(--flower-outline);
             box-shadow: inset 5px 0 0 var(--flower-light), inset -5px -5px 0 var(--flower-shadow);
+            transform: rotate(-15deg); /* 反向旋转，修正茎的倾斜 */
         }
 
-        /* 6. 盛开的花 (大尺寸 + 丰富花瓣) */
+        /* === 6. 盛开的花 (位置修正 + 自然摆动) === */
         .flower-hd {
-            position: absolute; top: -70px; left: -42px;
+            position: absolute; 
+            top: -50px; left: -50px; /* 把它移到弧线的尖尖上 */
             width: 100px; height: 100px;
             display: flex; justify-content: center; align-items: center;
-            animation: gentle-sway 4s ease-in-out infinite;
+            /* 加上反向旋转，抵消茎的歪斜，让花头朝上 */
+            transform: rotate(-10deg); 
+            animation: gentle-sway 6s ease-in-out infinite;
         }
-        @keyframes gentle-sway { 0%,100%{transform: rotate(-2deg);} 50%{transform: rotate(2deg);} }
+        /* 让花朵在微风中轻轻点头 */
+        @keyframes gentle-sway { 
+            0%,100% { transform: rotate(-15deg); } 
+            50% { transform: rotate(-5deg); } 
+        }
 
         .petal-hd {
-            position: absolute; width: 36px; height: 36px;
+            position: absolute; width: 34px; height: 34px;
             background: var(--flower-main);
             border: 3px solid var(--flower-outline);
             box-shadow: inset 4px 4px 0 var(--flower-light);
-            border-radius: 4px; /* 像素感圆角 */
+            border-radius: 4px; 
         }
-        /* 十字花瓣布局 */
-        .petal-hd:nth-child(1) { top: 10px; left: 32px; z-index: 2; }
-        .petal-hd:nth-child(2) { bottom: 10px; left: 32px; z-index: 2;}
-        .petal-hd:nth-child(3) { left: 10px; top: 32px; z-index: 2;}
-        .petal-hd:nth-child(4) { right: 10px; top: 32px; z-index: 2;}
-        /* 对角花瓣 (深一点，增加层次) */
-        .petal-hd:nth-child(5) { top: 18px; left: 18px; background: var(--flower-shadow); z-index: 1; }
-        .petal-hd:nth-child(6) { bottom: 18px; right: 18px; background: var(--flower-shadow); z-index: 1; }
-        .petal-hd:nth-child(7) { bottom: 18px; left: 18px; background: var(--flower-shadow); z-index: 1; }
-        .petal-hd:nth-child(8) { top: 18px; right: 18px; background: var(--flower-shadow); z-index: 1; }
+        /* 花瓣布局优化：更紧凑 */
+        .petal-hd:nth-child(1) { top: 12px; left: 33px; z-index: 2; }
+        .petal-hd:nth-child(2) { bottom: 12px; left: 33px; z-index: 2;}
+        .petal-hd:nth-child(3) { left: 12px; top: 33px; z-index: 2;}
+        .petal-hd:nth-child(4) { right: 12px; top: 33px; z-index: 2;}
+        
+        /* 对角花瓣 (深色) */
+        .petal-hd:nth-child(5) { top: 20px; left: 20px; background: var(--flower-shadow); z-index: 1; }
+        .petal-hd:nth-child(6) { bottom: 20px; right: 20px; background: var(--flower-shadow); z-index: 1; }
+        .petal-hd:nth-child(7) { bottom: 20px; left: 20px; background: var(--flower-shadow); z-index: 1; }
+        .petal-hd:nth-child(8) { top: 20px; right: 20px; background: var(--flower-shadow); z-index: 1; }
 
         .center-hd {
             position: absolute; width: 32px; height: 32px;
@@ -256,7 +272,6 @@
             0% { opacity: 1; transform: translateY(0) rotate(0deg); }
             100% { opacity: 0; transform: translateY(300px) rotate(180deg); }
         }
-
         /* === UI 工具栏 (星露谷风格) === */
         .ui-bar {
             position: absolute; left: 20px; top: 50%; transform: translateY(-50%);
@@ -457,10 +472,15 @@
             let html = '';
             let statusText = '';
 
-            // 通用的带露珠的叶子 (Helper)
-            const leafLeft = `<div class="leaf-complex" style="left: -36px; top: 40px; transform: rotate(-15deg);"> <div class="dewdrop"></div> </div>`;
-            const leafRight = `<div class="leaf-complex" style="right: -36px; top: 70px; transform: scaleX(-1) rotate(-15deg);"></div>`;
-            const leafSmall = `<div class="leaf-complex" style="left: -20px; top: 100px; transform: scale(0.7) rotate(-5deg);"></div>`;
+          // 修正后的叶子坐标，完美贴合弯曲的茎
+            // 左边这片：稍微靠下，紧贴直的部分
+            const leafLeft = `<div class="leaf-complex" style="left: -34px; top: 100px; transform: rotate(-25deg);"> <div class="dewdrop"></div> </div>`;
+            
+            // 右边这片：在弯曲处，稍微往左收一点
+            const leafRight = `<div class="leaf-complex" style="right: auto; left: 6px; top: 60px; transform: scaleX(-1) rotate(-10deg);"></div>`;
+            
+            // 小叶子：靠近顶端
+            const leafSmall = `<div class="leaf-complex" style="left: -20px; top: 40px; transform: scale(0.6) rotate(-40deg);"></div>`;
 
             if (stage === 0) {
                 // 种子睡觉
